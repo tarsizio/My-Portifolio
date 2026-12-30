@@ -2,8 +2,17 @@
 const menuIcon = document.querySelector('.harmburger-menu');
 const navbar = document.querySelector('.navbar');
 
-menuIcon.onclick = () => navbar.classList.toggle('active');
-navbar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navbar.classList.remove('active')));
+function setMenu(open) {
+    navbar.classList.toggle('active', open);
+    menuIcon.setAttribute('aria-expanded', String(open));
+}
+
+menuIcon.setAttribute('aria-label', 'Toggle navigation');
+menuIcon.addEventListener('click', () => setMenu(!navbar.classList.contains('active')));
+navbar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setMenu(false);
+});
 
 // ===== active link and sticky header =====
 let sections =   document.querySelectorAll('section');
@@ -20,7 +29,8 @@ let navLinks =  document.querySelectorAll ('header nav a');
     if(top >= offset && top < offset + height) {
         navLinks.forEach(links => {
             links.classList.remove('active');
-            document.querySelector('header nav a[href*= '+id+']').classList.add('active')
+            const activeLink = document.querySelector('header nav a[href="#' + id + '"]');
+            if (activeLink) activeLink.classList.add('active');
         });
     };
  });

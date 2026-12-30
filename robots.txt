@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tarsizio.github.io/My-Portifolio/sitemap.xml
