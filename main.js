@@ -1,13 +1,11 @@
-//  =================================== toggle menu ======================
+// ===== mobile menu =====
+const menuIcon = document.querySelector('.harmburger-menu');
+const navbar = document.querySelector('.navbar');
 
-let  menuIcon = document.querySelector('.harmburger-menu');
-let navbar=document.querySelector('.navbar');
+menuIcon.onclick = () => navbar.classList.toggle('active');
+navbar.querySelectorAll('a').forEach(a => a.addEventListener('click', () => navbar.classList.remove('active')));
 
-menuIcon.onclick = () =>{
-    menuIcon.classList.toggle('bx-x');
-   navbar.classList.toggle('active');
-}
-
+// ===== active link and sticky header =====
 let sections =   document.querySelectorAll('section');
 let navLinks =  document.querySelectorAll ('header nav a');
 
@@ -35,58 +33,32 @@ header.classList.toggle('sticky',window.scrollY > 100);
 
 };
 
-// =============== remove toggle icon and when click navbar link (scroll) ===================//
-
-menuIcon.onclick = () =>{
-    menuIcon.classList.remove ('bx-x');
-    navbar.classList.remove('active');
+// ===== reveal on scroll =====
+if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => entries.forEach(e => {
+        if (e.isIntersecting) {
+            e.target.classList.add('show');
+            observer.unobserve(e.target);
+        }
+    }), { threshold: 0.1 });
+    document.querySelectorAll('.home-content, .home-img, .about-img, .about-content, .heading, .services-container, .portfolio-box, .contact form')
+        .forEach(el => { el.classList.add('reveal'); observer.observe(el); });
 }
 
-// =============== scroll reveal ================//
- ScrollReaveal({
-    reset:true,
-    distance:'80px',
-    duration:2000,
-    delay:200
- });
+// ===== typing animation =====
+const typedEl = document.querySelector('.multiple-text');
+const roles = ['AI Engineer', 'Software Developer', 'Graphic Designer', 'Social Media Marketer'];
+let role = 0, length = 0, deleting = false;
 
- scrollReaveal().reaveal  ('.home-content, .heading',{origin:'top'});
- scrollReaveal().reaveal ('.home-img,.services-container ,.portifolio-box, .contact form',  {origin:'bottom' });
- scrollReaveal().reaveal ('.home-content h1, .about-img',  {origin:'left' });
- scrollReaveal().reaveal ('.home-content p,.about-content',  {origin:'right' });
-
-
-
-// ============= Typed Js ===============================//
-
-const typed = new Typed('.multiple-text',{
-    strings:['Ai Engineer ', 'Software-Developer' ,' Graphic Designer',' Social Media Markerting'],
-    typedSpeed:100,
-    backSpeed:100,
-    backDelayed:1000,
-    loop:true
-});
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+(function type() {
+    const word = roles[role];
+    length += deleting ? -1 : 1;
+    typedEl.textContent = word.slice(0, length);
+    let wait = 100;
+    if (length === word.length) { deleting = true; wait = 1000; }
+    else if (length === 0) { deleting = false; role = (role + 1) % roles.length; }
+    setTimeout(type, wait);
+})();
 
 const form = document.getElementById("contact-form");
 const status = document.getElementById("form-status");
@@ -113,6 +85,43 @@ for (const field of fields) {
     });
 }
 
+function showPopup(text) {
+    const popup = document.getElementById("popup");
+    document.getElementById("popup-message").textContent = text;
+    popup.classList.add("show");
+    setTimeout(() => popup.classList.remove("show"), 10000);
+}
+
+function setLoading(isLoading) {
+    const overlay = document.getElementById("loading-overlay");
+    const controls = form.querySelectorAll("input, textarea, button");
+    const pageControls = document.querySelectorAll("a, button, input, textarea, select");
+
+    document.body.classList.toggle("loading-active", isLoading);
+    form.setAttribute("aria-busy", String(isLoading));
+    overlay.classList.toggle("show", isLoading);
+    overlay.setAttribute("aria-hidden", String(!isLoading));
+
+    controls.forEach(control => { control.disabled = isLoading; });
+    pageControls.forEach(control => {
+        if (isLoading) {
+            control.dataset.loadingTabIndex = control.hasAttribute("tabindex")
+                ? control.getAttribute("tabindex")
+                : "";
+            control.setAttribute("tabindex", "-1");
+        } else if (control.dataset.loadingTabIndex !== undefined) {
+            const originalTabIndex = control.dataset.loadingTabIndex;
+            if (originalTabIndex) control.setAttribute("tabindex", originalTabIndex);
+            else control.removeAttribute("tabindex");
+            delete control.dataset.loadingTabIndex;
+        }
+    });
+
+    if (isLoading) {
+        overlay.focus();
+    }
+}
+
 form.addEventListener("submit", (event) => {
     event.preventDefault();
     status.textContent = "";
@@ -123,14 +132,31 @@ form.addEventListener("submit", (event) => {
         return;
     }
 
-    const subject = document.getElementById("subject").value.trim();
-    const body = [
-        `Full name: ${document.getElementById("name").value.trim()}`,
-        `Email: ${document.getElementById("email").value.trim()}`,
-        `Phone number: ${document.getElementById("phone").value.trim()}`,
-        "",
-        document.getElementById("message").value.trim()
-    ].join("\n");
+    const data = Object.fromEntries(new FormData(form));
+    data._subject = `Portfolio message: ${data.subject}`;
+    data._template = "table";
 
-    window.location.href = `mailto:yellewatarsizio@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setLoading(true);
+    status.textContent = "Sending...";
+
+    fetch("https://formsubmit.co/ajax/4a363a34823d554cb1bad15a0c9907b6", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(data)
+    })
+        .then((response) => response.json())
+        .then((result) => {
+            if (String(result.success) !== "true") throw new Error(result.message);
+            form.reset();
+            status.textContent = "";
+            setLoading(false);
+            showPopup("Email submitted successfully. I'll be in touch shortly.");
+        })
+        .catch((error) => {
+            setLoading(false);
+            status.textContent = `Message not sent. ${error.message} You can also email yellewatarsizio@gmail.com.`;
+        })
+        .finally(() => {
+            setLoading(false);
+        });
 });
